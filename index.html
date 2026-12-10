@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Текстовый квест онлайн</title>
+    <title>Тайна старой серверной — текстовый квест онлайн</title>
     <style>
         :root {
             --bg: #121212;
@@ -29,11 +29,19 @@
             --btn-bg: #2c263d;
             --btn-border: #524675;
         }
+        body.mode-full {
+            --bg: #0c1714;
+            --card: #13241f;
+            --text: #d7f2e8;
+            --accent: #34d399;
+            --btn-bg: #1a332c;
+            --btn-border: #2c594c;
+        }
         body {
             font-family: system-ui, sans-serif;
             background: var(--bg);
             color: var(--text);
-            max-width: 650px;
+            max-width: 680px;
             margin: 30px auto;
             padding: 0 20px;
             line-height: 1.6;
@@ -45,11 +53,12 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 12px;
         }
         h1 { font-size: 1.3rem; color: var(--accent); margin: 0; }
         .mode-switch {
             display: flex;
+            flex-wrap: wrap;
             background: var(--card);
             border: 1px solid var(--btn-border);
             border-radius: 8px;
@@ -60,16 +69,58 @@
             margin: 0;
             border: none;
             border-radius: 0;
-            padding: 8px 12px;
-            font-size: 0.9rem;
+            padding: 8px 11px;
+            font-size: 0.88rem;
             background: transparent;
             color: var(--text);
             cursor: pointer;
+            transition: 0.2s;
         }
         .mode-switch button.active {
             background: var(--accent);
-            color: #fff;
+            color: #111;
             font-weight: 600;
+        }
+        body.mode-light .mode-switch button.active {
+            color: #fff;
+        }
+        #password-box {
+            display: none;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        #password-box.open {
+            display: flex;
+        }
+        #password-input {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--btn-border);
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-size: 0.95rem;
+            width: 150px;
+            outline: none;
+        }
+        #password-input:focus {
+            border-color: var(--accent);
+        }
+        #password-submit {
+            background: var(--accent);
+            color: #111;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        #password-error {
+            color: #f87171;
+            font-size: 0.85rem;
+            margin-right: 6px;
         }
         #story {
             background: var(--card);
@@ -105,16 +156,24 @@
             <button data-mode="light" onclick="setMode('light')">Светлое</button>
             <button data-mode="dark" class="active" onclick="setMode('dark')">Тёмное</button>
             <button data-mode="unclear" onclick="setMode('unclear')">Неясное</button>
+            <button data-mode="full" onclick="onFullAccessClick()">Полный доступ</button>
         </div>
+    </div>
+
+    <div id="password-box">
+        <span id="password-error"></span>
+        <input type="password" id="password-input" placeholder="Код доступа..." onkeydown="if(event.key==='Enter') submitPassword()">
+        <button id="password-submit" onclick="submitPassword()">ОК</button>
     </div>
 
     <div id="story">Загрузка истории...</div>
     <div id="choices"></div>
 
     <script>
-        const API_URL = "https://functions.yandexcloud.net/d4et5m89001fa8sd3od4";
+        const API_URL = "ВСТАВЬТЕ_СЮДА_ССЫЛКУ_НА_ФУНКЦИЮ";
         let currentToken = localStorage.getItem("quest_token") || null;
         let currentMode = localStorage.getItem("quest_mode") || "dark";
+        let authToken = localStorage.getItem("quest_auth_token") || null;
 
         function applyModeUI(mode) {
             document.body.className = "mode-" + mode;
@@ -124,11 +183,51 @@
         }
 
         function setMode(mode) {
+            document.getElementById("password-box").classList.remove("open");
             currentMode = mode;
             localStorage.setItem("quest_mode", mode);
             applyModeUI(mode);
-            // Перезапрашиваем текущую сцену, чтобы обновились доступные кнопки под новый режим
             step(null);
+        }
+
+        function onFullAccessClick() {
+            if (authToken) {
+                setMode("full");
+                return;
+            }
+            const box = document.getElementById("password-box");
+            box.classList.toggle("open");
+            document.getElementById("password-error").textContent = "";
+            if (box.classList.contains("open")) {
+                document.getElementById("password-input").focus();
+            }
+        }
+
+        async function submitPassword() {
+            const input = document.getElementById("password-input");
+            const errorSpan = document.getElementById("password-error");
+            const pwd = input.value;
+            if (!pwd) return;
+
+            errorSpan.textContent = "";
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ password: pwd })
+                });
+                const data = await res.json();
+                if (data.auth_ok && data.auth_token) {
+                    authToken = data.auth_token;
+                    localStorage.setItem("quest_auth_token", authToken);
+                    input.value = "";
+                    setMode("full");
+                } else {
+                    errorSpan.textContent = data.error || "Неверный пароль";
+                }
+            } catch (e) {
+                errorSpan.textContent = "Ошибка сети";
+            }
         }
 
         async function step(choiceIndex = null) {
@@ -141,12 +240,19 @@
                     body: JSON.stringify({
                         token: currentToken,
                         choice: choiceIndex,
-                        mode: currentMode
+                        mode: currentMode,
+                        auth_token: authToken
                     })
                 });
                 const data = await res.json();
                 currentToken = data.token;
                 localStorage.setItem("quest_token", currentToken);
+
+                if (data.active_mode && data.active_mode !== currentMode) {
+                    currentMode = data.active_mode;
+                    localStorage.setItem("quest_mode", currentMode);
+                    applyModeUI(currentMode);
+                }
 
                 document.getElementById("story").textContent = data.text;
                 data.options.forEach((label, idx) => {
