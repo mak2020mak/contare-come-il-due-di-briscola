@@ -12,8 +12,6 @@
             --accent: #8ab4f8;
             --btn-bg: #2c2c2c;
             --btn-border: #444;
-            --meter-face: #16181c;
-            --meter-scale: #8c96a6;
         }
         body.mode-light {
             --bg: #f4f1ea;
@@ -22,8 +20,6 @@
             --accent: #1a5fb4;
             --btn-bg: #ebe6dc;
             --btn-border: #ccc4b4;
-            --meter-face: #f9f7f2;
-            --meter-scale: #4a5058;
         }
         body.mode-unclear {
             --bg: #161320;
@@ -32,8 +28,6 @@
             --accent: #b388ff;
             --btn-bg: #2c263d;
             --btn-border: #524675;
-            --meter-face: #1b1726;
-            --meter-scale: #9f8ec4;
         }
         body.mode-full {
             --bg: #0c1714;
@@ -42,8 +36,6 @@
             --accent: #34d399;
             --btn-bg: #1a332c;
             --btn-border: #2c594c;
-            --meter-face: #0e1c18;
-            --meter-scale: #6ee7b7;
         }
         body {
             font-family: system-ui, sans-serif;
@@ -66,35 +58,20 @@
         .title-group {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
+            flex-wrap: wrap;
         }
         h1 { font-size: 1.25rem; color: var(--accent); margin: 0; }
-        .ammeter {
-            width: 112px;
-            height: 62px;
-            background: var(--meter-face);
-            border: 2px solid var(--btn-border);
-            border-radius: 10px;
-            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
-            position: relative;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-        .ammeter svg {
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
-        #meter-needle {
-            transform-origin: 56px 52px;
-            transform: rotate(-55deg);
-            transition: transform 0.8s cubic-bezier(0.22, 1.15, 0.36, 1);
-        }
-        .meter-label {
-            font-size: 8px;
-            fill: var(--meter-scale);
+        .progress-badge {
+            background: var(--card);
+            border: 1px solid var(--btn-border);
+            color: var(--accent);
             font-family: monospace;
-            font-weight: bold;
+            font-size: 0.92rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
         }
         .mode-switch {
             display: flex;
@@ -192,26 +169,8 @@
 <body class="mode-dark">
     <div class="header-bar">
         <div class="title-group">
-            <div class="ammeter" title="Изучено сюжета">
-                <svg viewBox="0 0 112 62">
-                    <path d="M 16 44 A 42 42 0 0 1 96 44" fill="none" stroke="var(--meter-scale)" stroke-width="1.5" stroke-opacity="0.5"/>
-                    <path d="M 80 22 A 42 42 0 0 1 96 44" fill="none" stroke="#ef4444" stroke-width="2.5"/>
-                    <line x1="21" y1="41" x2="26" y2="43" stroke="var(--meter-scale)" stroke-width="1.5"/>
-                    <line x1="34" y1="24" x2="38" y2="29" stroke="var(--meter-scale)" stroke-width="1.5"/>
-                    <line x1="56" y1="16" x2="56" y2="23" stroke="var(--meter-scale)" stroke-width="1.8"/>
-                    <line x1="78" y1="24" x2="74" y2="29" stroke="var(--meter-scale)" stroke-width="1.5"/>
-                    <line x1="91" y1="41" x2="86" y2="43" stroke="#ef4444" stroke-width="1.5"/>
-                    <text x="10" y="38" class="meter-label">0</text>
-                    <text x="50" y="13" class="meter-label">50</text>
-                    <text x="93" y="38" class="meter-label">100</text>
-                    <text id="meter-pct" x="56" y="39" text-anchor="middle" class="meter-label" style="font-size: 9px;">0%</text>
-                    <g id="meter-needle">
-                        <line x1="56" y1="52" x2="56" y2="15" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
-                    </g>
-                    <circle cx="56" cy="52" r="5" fill="#333" stroke="var(--meter-scale)" stroke-width="1.5"/>
-                </svg>
-            </div>
             <h1>Тайна старой серверной</h1>
+            <div id="progress-counter" class="progress-badge" title="Открыто сцен">0 / 0 (0%)</div>
         </div>
 
         <div class="mode-switch">
@@ -237,13 +196,21 @@
         let currentMode = localStorage.getItem("quest_mode") || "dark";
         let authToken = localStorage.getItem("quest_auth_token") || null;
 
-        function updateAmmeter(percent) {
-            const clamped = Math.max(0, Math.min(100, percent || 0));
-            const angle = -55 + (clamped / 100) * 110;
-            const needle = document.getElementById("meter-needle");
-            const label = document.getElementById("meter-pct");
-            if (needle) needle.style.transform = `rotate(${angle}deg)`;
-            if (label) label.textContent = `${clamped}%`;
+        function updateProgressUI(data) {
+            const el = document.getElementById("progress-counter");
+            if (!el) return;
+            const visited = data.visited_count ?? 0;
+            const total = data.total_count ?? 0;
+            const pct = data.progress ?? 0;
+            el.textContent = `${visited} / ${total} (${pct}%)`;
+
+            if (Array.isArray(data.missing_scenes)) {
+                el.title = data.missing_scenes.length > 0
+                    ? "Ещё не открыто: " + data.missing_scenes.join(", ")
+                    : "Открыты все сцены!";
+            } else {
+                el.title = "Открыто уникальных сцен";
+            }
         }
 
         function applyModeUI(mode) {
@@ -325,9 +292,7 @@
                     applyModeUI(currentMode);
                 }
 
-                if (typeof data.progress === "number") {
-                    updateAmmeter(data.progress);
-                }
+                updateProgressUI(data);
 
                 document.getElementById("story").textContent = data.text;
                 data.options.forEach((label, idx) => {
