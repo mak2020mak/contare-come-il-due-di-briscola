@@ -278,62 +278,71 @@
             const input = document.getElementById("password-input");
             const errorSpan = document.getElementById("password-error");
             const pwd = input.value;
-if (!pwd) return;
-errorSpan.textContent = "";
-try {
-const res = await fetch(API_URL, {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ password: pwd })
-});
-const data = await res.json();
-if (data.auth_ok && data.auth_token) {
-authToken = data.auth_token;
-localStorage.setItem("quest_auth_token", authToken);
-input.value = "";
-setMode("full");
-} else {
-errorSpan.textContent = data.error || "Неверный пароль";
-}
-} catch (e) {
-errorSpan.textContent = "Ошибка сети";
-}
-}
-async function step(choiceIndex = null) {
-const choicesDiv = document.getElementById("choices");
-choicesDiv.innerHTML = "";
-try {
-const res = await fetch(API_URL, {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
-token: currentToken,
-choice: choiceIndex,
-mode: currentMode,
-auth_token: authToken
-})
-});
-const data = await res.json();
-currentToken = data.token;
-localStorage.setItem("quest_token", currentToken);
-if (data.active_mode && data.active_mode !== currentMode) {
-currentMode = data.active_mode;
-localStorage.setItem("quest_mode", currentMode);
-applyModeUI(currentMode);
-}
-if (typeof data.progress === "number") {
-updateAmmeter(data.progress);
-}
-document.getElementById("story").textContent = data.text;
-data.options.forEach((label, idx) => {
-const btn = document.createElement("button");
-btn.textContent = label;
-btn.onclick = () => step(idx);
-choicesDiv.appendChild(btn);
-});
-} catch (e) {
-document.getElementById("story").textContent = "Ошибка соединения с сервером квеста.";
-}
-}
-applyModeUI(currentMode);
-step();
+            if (!pwd) return;
+
+            errorSpan.textContent = "";
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ password: pwd })
+                });
+                const data = await res.json();
+                if (data.auth_ok && data.auth_token) {
+                    authToken = data.auth_token;
+                    localStorage.setItem("quest_auth_token", authToken);
+                    input.value = "";
+                    setMode("full");
+                } else {
+                    errorSpan.textContent = data.error || "Неверный пароль";
+                }
+            } catch (e) {
+                errorSpan.textContent = "Ошибка сети";
+            }
+        }
+
+        async function step(choiceIndex = null) {
+            const choicesDiv = document.getElementById("choices");
+            choicesDiv.innerHTML = "";
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        token: currentToken,
+                        choice: choiceIndex,
+                        mode: currentMode,
+                        auth_token: authToken
+                    })
+                });
+                const data = await res.json();
+                currentToken = data.token;
+                localStorage.setItem("quest_token", currentToken);
+
+                if (data.active_mode && data.active_mode !== currentMode) {
+                    currentMode = data.active_mode;
+                    localStorage.setItem("quest_mode", currentMode);
+                    applyModeUI(currentMode);
+                }
+
+                if (typeof data.progress === "number") {
+                    updateAmmeter(data.progress);
+                }
+
+                document.getElementById("story").textContent = data.text;
+                data.options.forEach((label, idx) => {
+                    const btn = document.createElement("button");
+                    btn.textContent = label;
+                    btn.onclick = () => step(idx);
+                    choicesDiv.appendChild(btn);
+                });
+            } catch (e) {
+                document.getElementById("story").textContent = "Ошибка соединения с сервером квеста.";
+            }
+        }
+
+        applyModeUI(currentMode);
+        step();
+    </script>
+</body>
+</html>
