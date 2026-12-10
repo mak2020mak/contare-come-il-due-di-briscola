@@ -69,8 +69,6 @@
             gap: 14px;
         }
         h1 { font-size: 1.25rem; color: var(--accent); margin: 0; }
-
-        /* Аналоговый амперметр */
         .ammeter {
             width: 112px;
             height: 62px;
@@ -98,7 +96,6 @@
             font-family: monospace;
             font-weight: bold;
         }
-
         .mode-switch {
             display: flex;
             flex-wrap: wrap;
@@ -195,29 +192,22 @@
 <body class="mode-dark">
     <div class="header-bar">
         <div class="title-group">
-            <!-- Аналоговый амперметр прогресса -->
             <div class="ammeter" title="Изучено сюжета">
                 <svg viewBox="0 0 112 62">
-                    <!-- Дуга шкалы -->
                     <path d="M 16 44 A 42 42 0 0 1 96 44" fill="none" stroke="var(--meter-scale)" stroke-width="1.5" stroke-opacity="0.5"/>
-                    <!-- Красная зона 80-100% -->
                     <path d="M 80 22 A 42 42 0 0 1 96 44" fill="none" stroke="#ef4444" stroke-width="2.5"/>
-                    <!-- Деления -->
                     <line x1="21" y1="41" x2="26" y2="43" stroke="var(--meter-scale)" stroke-width="1.5"/>
                     <line x1="34" y1="24" x2="38" y2="29" stroke="var(--meter-scale)" stroke-width="1.5"/>
                     <line x1="56" y1="16" x2="56" y2="23" stroke="var(--meter-scale)" stroke-width="1.8"/>
                     <line x1="78" y1="24" x2="74" y2="29" stroke="var(--meter-scale)" stroke-width="1.5"/>
                     <line x1="91" y1="41" x2="86" y2="43" stroke="#ef4444" stroke-width="1.5"/>
-                    <!-- Подписи шкалы -->
                     <text x="10" y="38" class="meter-label">0</text>
                     <text x="50" y="13" class="meter-label">50</text>
                     <text x="93" y="38" class="meter-label">100</text>
                     <text id="meter-pct" x="56" y="39" text-anchor="middle" class="meter-label" style="font-size: 9px;">0%</text>
-                    <!-- Стрелка -->
                     <g id="meter-needle">
                         <line x1="56" y1="52" x2="56" y2="15" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
                     </g>
-                    <!-- Ось стрелки -->
                     <circle cx="56" cy="52" r="5" fill="#333" stroke="var(--meter-scale)" stroke-width="1.5"/>
                 </svg>
             </div>
@@ -249,7 +239,6 @@
 
         function updateAmmeter(percent) {
             const clamped = Math.max(0, Math.min(100, percent || 0));
-            // Угол поворота от -55 градусов (0%) до +55 градусов (100%)
             const angle = -55 + (clamped / 100) * 110;
             const needle = document.getElementById("meter-needle");
             const label = document.getElementById("meter-pct");
@@ -279,15 +268,16 @@
             }
             const box = document.getElementById("password-box");
             box.classList.toggle("open");
-document.getElementById("password-error").textContent = "";
-if (box.classList.contains("open")) {
-document.getElementById("password-input").focus();
-}
-}
-async function submitPassword() {
-const input = document.getElementById("password-input");
-const errorSpan = document.getElementById("password-error");
-const pwd = input.value;
+            document.getElementById("password-error").textContent = "";
+            if (box.classList.contains("open")) {
+                document.getElementById("password-input").focus();
+            }
+        }
+
+        async function submitPassword() {
+            const input = document.getElementById("password-input");
+            const errorSpan = document.getElementById("password-error");
+            const pwd = input.value;
 if (!pwd) return;
 errorSpan.textContent = "";
 try {
