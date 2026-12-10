@@ -12,6 +12,8 @@
             --accent: #8ab4f8;
             --btn-bg: #2c2c2c;
             --btn-border: #444;
+            --meter-face: #16181c;
+            --meter-scale: #8c96a6;
         }
         body.mode-light {
             --bg: #f4f1ea;
@@ -20,6 +22,8 @@
             --accent: #1a5fb4;
             --btn-bg: #ebe6dc;
             --btn-border: #ccc4b4;
+            --meter-face: #f9f7f2;
+            --meter-scale: #4a5058;
         }
         body.mode-unclear {
             --bg: #161320;
@@ -28,6 +32,8 @@
             --accent: #b388ff;
             --btn-bg: #2c263d;
             --btn-border: #524675;
+            --meter-face: #1b1726;
+            --meter-scale: #9f8ec4;
         }
         body.mode-full {
             --bg: #0c1714;
@@ -36,13 +42,15 @@
             --accent: #34d399;
             --btn-bg: #1a332c;
             --btn-border: #2c594c;
+            --meter-face: #0e1c18;
+            --meter-scale: #6ee7b7;
         }
         body {
             font-family: system-ui, sans-serif;
             background: var(--bg);
             color: var(--text);
-            max-width: 680px;
-            margin: 30px auto;
+            max-width: 720px;
+            margin: 25px auto;
             padding: 0 20px;
             line-height: 1.6;
             transition: background 0.3s, color 0.3s;
@@ -52,10 +60,45 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 12px;
+            gap: 12px;
+            margin-bottom: 14px;
         }
-        h1 { font-size: 1.3rem; color: var(--accent); margin: 0; }
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        h1 { font-size: 1.25rem; color: var(--accent); margin: 0; }
+
+        /* Аналоговый амперметр */
+        .ammeter {
+            width: 112px;
+            height: 62px;
+            background: var(--meter-face);
+            border: 2px solid var(--btn-border);
+            border-radius: 10px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .ammeter svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #meter-needle {
+            transform-origin: 56px 52px;
+            transform: rotate(-55deg);
+            transition: transform 0.8s cubic-bezier(0.22, 1.15, 0.36, 1);
+        }
+        .meter-label {
+            font-size: 8px;
+            fill: var(--meter-scale);
+            font-family: monospace;
+            font-weight: bold;
+        }
+
         .mode-switch {
             display: flex;
             flex-wrap: wrap;
@@ -151,7 +194,36 @@
 </head>
 <body class="mode-dark">
     <div class="header-bar">
-        <h1>Тайна старой серверной</h1>
+        <div class="title-group">
+            <!-- Аналоговый амперметр прогресса -->
+            <div class="ammeter" title="Изучено сюжета">
+                <svg viewBox="0 0 112 62">
+                    <!-- Дуга шкалы -->
+                    <path d="M 16 44 A 42 42 0 0 1 96 44" fill="none" stroke="var(--meter-scale)" stroke-width="1.5" stroke-opacity="0.5"/>
+                    <!-- Красная зона 80-100% -->
+                    <path d="M 80 22 A 42 42 0 0 1 96 44" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+                    <!-- Деления -->
+                    <line x1="21" y1="41" x2="26" y2="43" stroke="var(--meter-scale)" stroke-width="1.5"/>
+                    <line x1="34" y1="24" x2="38" y2="29" stroke="var(--meter-scale)" stroke-width="1.5"/>
+                    <line x1="56" y1="16" x2="56" y2="23" stroke="var(--meter-scale)" stroke-width="1.8"/>
+                    <line x1="78" y1="24" x2="74" y2="29" stroke="var(--meter-scale)" stroke-width="1.5"/>
+                    <line x1="91" y1="41" x2="86" y2="43" stroke="#ef4444" stroke-width="1.5"/>
+                    <!-- Подписи шкалы -->
+                    <text x="10" y="38" class="meter-label">0</text>
+                    <text x="50" y="13" class="meter-label">50</text>
+                    <text x="93" y="38" class="meter-label">100</text>
+                    <text id="meter-pct" x="56" y="39" text-anchor="middle" class="meter-label" style="font-size: 9px;">0%</text>
+                    <!-- Стрелка -->
+                    <g id="meter-needle">
+                        <line x1="56" y1="52" x2="56" y2="15" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+                    </g>
+                    <!-- Ось стрелки -->
+                    <circle cx="56" cy="52" r="5" fill="#333" stroke="var(--meter-scale)" stroke-width="1.5"/>
+                </svg>
+            </div>
+            <h1>Тайна старой серверной</h1>
+        </div>
+
         <div class="mode-switch">
             <button data-mode="light" onclick="setMode('light')">Светлое</button>
             <button data-mode="dark" class="active" onclick="setMode('dark')">Тёмное</button>
@@ -170,10 +242,20 @@
     <div id="choices"></div>
 
     <script>
-        const API_URL = "https://functions.yandexcloud.net/d4et5m89001fa8sd3od4";
+        const API_URL = "ВСТАВЬТЕ_СЮДА_ССЫЛКУ_НА_ФУНКЦИЮ";
         let currentToken = localStorage.getItem("quest_token") || null;
         let currentMode = localStorage.getItem("quest_mode") || "dark";
         let authToken = localStorage.getItem("quest_auth_token") || null;
+
+        function updateAmmeter(percent) {
+            const clamped = Math.max(0, Math.min(100, percent || 0));
+            // Угол поворота от -55 градусов (0%) до +55 градусов (100%)
+            const angle = -55 + (clamped / 100) * 110;
+            const needle = document.getElementById("meter-needle");
+            const label = document.getElementById("meter-pct");
+            if (needle) needle.style.transform = `rotate(${angle}deg)`;
+            if (label) label.textContent = `${clamped}%`;
+        }
 
         function applyModeUI(mode) {
             document.body.className = "mode-" + mode;
@@ -197,77 +279,3 @@
             }
             const box = document.getElementById("password-box");
             box.classList.toggle("open");
-            document.getElementById("password-error").textContent = "";
-            if (box.classList.contains("open")) {
-                document.getElementById("password-input").focus();
-            }
-        }
-
-        async function submitPassword() {
-            const input = document.getElementById("password-input");
-            const errorSpan = document.getElementById("password-error");
-            const pwd = input.value;
-            if (!pwd) return;
-
-            errorSpan.textContent = "";
-            try {
-                const res = await fetch(API_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ password: pwd })
-                });
-                const data = await res.json();
-                if (data.auth_ok && data.auth_token) {
-                    authToken = data.auth_token;
-                    localStorage.setItem("quest_auth_token", authToken);
-                    input.value = "";
-                    setMode("full");
-                } else {
-                    errorSpan.textContent = data.error || "Неверный пароль";
-                }
-            } catch (e) {
-                errorSpan.textContent = "Ошибка сети";
-            }
-        }
-
-        async function step(choiceIndex = null) {
-            const choicesDiv = document.getElementById("choices");
-            choicesDiv.innerHTML = "";
-            try {
-                const res = await fetch(API_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        token: currentToken,
-                        choice: choiceIndex,
-                        mode: currentMode,
-                        auth_token: authToken
-                    })
-                });
-                const data = await res.json();
-                currentToken = data.token;
-                localStorage.setItem("quest_token", currentToken);
-
-                if (data.active_mode && data.active_mode !== currentMode) {
-                    currentMode = data.active_mode;
-                    localStorage.setItem("quest_mode", currentMode);
-                    applyModeUI(currentMode);
-                }
-
-                document.getElementById("story").textContent = data.text;
-                data.options.forEach((label, idx) => {
-                    const btn = document.createElement("button");
-                    btn.textContent = label;
-                    btn.onclick = () => step(idx);
-                    choicesDiv.appendChild(btn);
-                });
-            } catch (e) {
-                document.getElementById("story").textContent = "Ошибка соединения с сервером квеста.";
-            }
-        }
-
-        applyModeUI(currentMode);
-        step();
-    </script>
-</body>
-</html>
