@@ -170,7 +170,7 @@
     <div class="header-bar">
         <div class="title-group">
             <h1>Тайна старой серверной</h1>
-            <div id="progress-counter" class="progress-badge" title="Открыто сцен">0 / 0 (0%)</div>
+            <div id="progress-counter" class="progress-badge" title="Прогресс">0%</div>
         </div>
 
         <div class="mode-switch">
@@ -199,17 +199,15 @@
         function updateProgressUI(data) {
             const el = document.getElementById("progress-counter");
             if (!el) return;
-            const visited = data.visited_count ?? 0;
-            const total = data.total_count ?? 0;
             const pct = data.progress ?? 0;
-            el.textContent = `${visited} / ${total} (${pct}%)`;
+            el.textContent = `${pct}%`;
 
             if (Array.isArray(data.missing_scenes)) {
                 el.title = data.missing_scenes.length > 0
                     ? "Ещё не открыто: " + data.missing_scenes.join(", ")
                     : "Открыты все сцены!";
             } else {
-                el.title = "Открыто уникальных сцен";
+                el.title = "Изучено сюжета";
             }
         }
 
